@@ -1,0 +1,318 @@
+
+                <!DOCTYPE html>
+                <html lang="zh">
+                <head>
+                  <meta charset="UTF-8">
+                  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                  <meta name="color-scheme" content="light">
+                  <meta name="supported-color-schemes" content="light">
+                  <title>Settlement & Vibe Check</title>
+                  <style>
+                    *,
+                    *::before,
+                    *::after {
+                      box-sizing: border-box;
+                      margin: 0;
+                    }
+                    .iframe-outer {
+                      position: fixed;
+                      top: 0;
+                      left: 0;
+                      bottom: 0;
+                      right: 0;
+                      display: flex;
+                      justify-content: center;
+                      background-color: #E0E0E0;
+                    }
+                    .iframe-wrapper {
+                      width: 100%;
+                      height: 100%;
+                      margin: 0 auto;
+                      transform-origin: center top;
+                      flex-shrink: 0;
+                    }
+                    #dynamicIframe {
+                      border: none;
+                      width: 100%;
+                      height: 100%;
+                    }
+                  </style>
+                  <script>
+                const width = 402
+                const height = 874
+                const resolutionRatio = width && height ? width / height : 1
+                const pageNameMap = {
+                  'inbox': 'Inbox',
+    'super_chatroom': 'Super Chatroom',
+    'paid_event_form': 'Paid Event Form',
+    'checkout': 'Checkout',
+    'success_screen': 'Success Screen',
+    'atomic_squad_chat': 'Atomic Squad Chat',
+    'city_picker': 'City Picker',
+    'home_dashboard': 'Home Dashboard',
+    'discovery_list': 'Discovery List',
+    'creation_type_selection': 'Create New Hub',
+    'user_profile': 'Profile & Assets',
+    'settlement_screen': 'Settlement & Vibe Check',
+    'reveal_screen': 'The Reveal',
+    'my_tickets_list': 'My Tickets'
+                }
+                const allPageIds = ["inbox","super_chatroom","paid_event_form","checkout","success_screen","atomic_squad_chat","city_picker","home_dashboard","discovery_list","creation_type_selection","user_profile","settlement_screen","reveal_screen","my_tickets_list"]
+                const allFormatPageIdsMap = {"inbox":"inbox","super_chatroom":"super-chatroom","paid_event_form":"paid-event-form","checkout":"checkout","success_screen":"success-screen","atomic_squad_chat":"atomic-squad-chat","city_picker":"city-picker","home_dashboard":"home-dashboard","discovery_list":"discovery-list","creation_type_selection":"creation-type-selection","user_profile":"user-profile","settlement_screen":"settlement-screen","reveal_screen":"reveal-screen","my_tickets_list":"my-tickets-list"}
+                const IFRAME_MESSAGE_TYPE = {
+                  iframeNavigation: 'iframeNavigation',
+                }
+                const safeAddEventListener = function Tc(e,t,r,n=!1){e.removeEventListener(t,r,n),e.addEventListener(t,r,n)}
+                const processOnclick = (e,t,r)=>{if(r){const n=Rw(t);if(n.methodName&&Lp(n.methodName,r))return;e.preventDefault(),e.stopPropagation();const s=n.args||[],i=(s==null?void 0:s.find(u=>u))||"";i&&Mp(i)}}
+                const checkIframeMethod = (e,t)=>{try{return typeof t[e]=="function"||typeof t[e]=="function"}catch(r){return!1}}
+                const postIframeMessage = (targetPageId) => {
+                  window.parent.postMessage({
+                    type: IFRAME_MESSAGE_TYPE.iframeNavigation,
+                    targetPageId,
+                  })
+                }
+                const handleIframeLinkClick = (event) => {
+                  const dynamicIframe = document.querySelector('#dynamicIframe')
+                  if (!dynamicIframe?.contentWindow) {
+                    return
+                  }
+                  const link = event.target.closest('a')
+                  const target = event.target
+                  if (link) {
+                    const href = link.getAttribute('href')
+                    const onclick = link.getAttribute('onclick')
+                    if (href && href !== '#' && !href.startsWith('javascript:')) {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      const targetPageId = getKeyByValueObj(allFormatPageIdsMap, href)
+                      if (targetPageId) {
+                        postIframeMessage(targetPageId)
+                      }
+                      return
+                    }
+                    if (onclick) {
+                      processOnclick(event, onclick, iframe.contentWindow, allFormatPageIdsMap)
+                    } else {
+                      event.preventDefault()
+                      event.stopPropagation()
+                    }
+                    return
+                  }
+                  const onclick = target.getAttribute('onclick')
+                  if (onclick) {
+                    processOnclick(event, onclick, iframe.contentWindow, allFormatPageIdsMap)
+                  }
+                }
+                function stringExt(link) {
+                  let s = String(link || '')
+                  s = (s.split('#')[0] || '')
+                  s = (s.split('?')[0] || '')
+                  s = s.trim()
+                  s = s.split('/').filter(Boolean).pop() || ''
+                  const lower = s.toLowerCase()
+                  if (lower.endsWith('.html') || lower.endsWith('.php') || lower.endsWith('.aspx')) {
+                    s = s.slice(0, s.lastIndexOf('.'))
+                  }
+                  return s
+                }
+                function formatHref(href) {
+                  if (!href) {
+                    return ''
+                  }
+                  try {
+                    const url = new URL(href, window.location.href)
+                    const pathname = url.pathname || ''
+                    return stringExt(pathname)
+                  } catch {
+                    return stringExt(href)
+                  }
+                }
+                function getKeyByValueObj(obj, value) {
+                  const newValue = formatHref(value)
+                  const keyFind = Object.keys(obj).find(k => k === newValue)
+                  if (keyFind) {
+                    return keyFind
+                  }
+                  return Object.keys(obj).find(k => obj[k] === newValue)
+                }
+                function setIframeSize(w, h) {
+                  const currentContainerRadio = w / h
+                  let widthValue = w
+                  let heightValue = h
+                  let zoom = 1
+                  if (currentContainerRadio > resolutionRatio) {
+                    widthValue = h * resolutionRatio
+                    heightValue = h
+                  } else {
+                    widthValue = w
+                    heightValue = w / resolutionRatio
+                  }
+                  zoom = width ? widthValue / width : 1
+                  return {
+                    width: widthValue / zoom + 'px',
+                    height: heightValue / zoom + 'px',
+                    zoom,
+                  }
+                }
+                function adjustIframeSize() {
+                  const iframeWrapper = document.querySelector(".iframe-wrapper")
+                  const { width, height, zoom } = setIframeSize(window.innerWidth, window.innerHeight)
+                  iframeWrapper.style.height = height
+                  iframeWrapper.style.width = width
+                  iframeWrapper.style.transform = 'scale(' + zoom + ')'
+                }
+                function sanitizeFilename(name) {
+                  return name.replace(/[\/:*?"<>|]/g, '_')
+                }
+                function handlePostMessage(event) {
+                  if (!event.data) {
+                    return
+                  }
+                  const { type, targetPageId } = event.data
+                  const targetPageName = pageNameMap[targetPageId]
+                  if (type === "iframeNavigation" && targetPageId && targetPageName) {
+                    window.location.href = targetPageName + '.html'
+                  }
+                }
+                function setupIframeEvents() {
+                  const iframe = document.getElementById('dynamicIframe')
+                  if (iframe && iframe.contentWindow && iframe.contentWindow.document) {
+                    safeAddEventListener(iframe.contentWindow.document, 'click', handleIframeLinkClick, true)
+                  } else {
+                    setTimeout(setupIframeEvents, 100)
+                  }
+                }
+                window.addEventListener('message', handlePostMessage)
+                window.onload = function() {
+                  adjustIframeSize()
+                  setupIframeEvents()
+                }
+                window.onresize = adjustIframeSize
+                window.onunload = () => {
+                  window.removeEventListener('message', handlePostMessage)
+                }
+              </script>
+                </head>
+                <body>
+                  <div class="iframe-outer">
+                    <div class="iframe-wrapper">
+                      <iframe id="dynamicIframe" srcdoc='<html data-source-file="src/layouts/BaseLayout.astro" data-source-line-start="11" data-source-line-end="21" lang="en"><head data-source-file="src/layouts/BaseLayout.astro" data-source-line-start="12" data-source-line-end="17"><script>(function(){
+      function stringExt(link) {
+        let s = String(link || &#39;&#39;)
+        s = (s.split(&#39;#&#39;)[0] || &#39;&#39;)
+        s = (s.split(&#39;?&#39;)[0] || &#39;&#39;)
+        s = s.trim()
+        s = s.split(&#39;/&#39;).filter(Boolean).pop() || &#39;&#39;
+        const lower = s.toLowerCase()
+        if (lower.endsWith(&#39;.html&#39;) || lower.endsWith(&#39;.php&#39;) || lower.endsWith(&#39;.aspx&#39;)) {
+          s = s.slice(0, s.lastIndexOf(&#39;.&#39;))
+        }
+        return s
+      }
+      function formatHref(href) {
+        if (!href) {
+          return &#39;&#39;
+        }
+        try {
+          const url = new URL(href, window.location.href)
+          const pathname = url.pathname || &#39;&#39;
+          return stringExt(pathname)
+        } catch {
+          return stringExt(href)
+        }
+      }
+      function getKeyByValueObj(obj, value) {
+        const newValue = formatHref(value)
+        const keyFind = Object.keys(obj).find(k => k === newValue)
+        if (keyFind) {
+          return keyFind
+        }
+        return Object.keys(obj).find(k => obj[k] === newValue)
+      }
+      function emit(to, source){
+        try {
+          if (window.parent) {
+            const allFormatPageIdsMap = {"inbox":"inbox","super_chatroom":"super-chatroom","paid_event_form":"paid-event-form","checkout":"checkout","success_screen":"success-screen","atomic_squad_chat":"atomic-squad-chat","city_picker":"city-picker","home_dashboard":"home-dashboard","discovery_list":"discovery-list","creation_type_selection":"creation-type-selection","user_profile":"user-profile","settlement_screen":"settlement-screen","reveal_screen":"reveal-screen","my_tickets_list":"my-tickets-list"}
+            const IFRAME_MESSAGE_TYPE = {
+              iframeNavigation: &#39;iframeNavigation&#39;,
+            }
+            const targetPageId = getKeyByValueObj(allFormatPageIdsMap, String(to || &#39;&#39;))
+            if (targetPageId) {
+              window.parent.postMessage({
+                type: IFRAME_MESSAGE_TYPE.iframeNavigation,
+                targetPageId,
+              }, &#39;*&#39;)
+            }
+          }
+        } catch(e) {}
+      }
+      try{
+        if (&#39;navigation&#39; in window &amp;&amp; window.navigation &amp;&amp; typeof window.navigation.addEventListener===&#39;function&#39;){
+          window.navigation.addEventListener(&#39;navigate&#39;, function(e){
+            try{
+              var url = (e.destination &amp;&amp; e.destination.url) || &#39;&#39;;
+              if (e.canIntercept &amp;&amp; typeof e.intercept===&#39;function&#39;){ e.intercept({ handler:function(){} }) }
+              else if (e.preventDefault){ e.preventDefault() }
+              emit(url)
+            }catch(_){}
+          })
+        }
+      }catch(_){}
+    })();</script><meta name="supported-color-schemes" content="light"><meta name="color-scheme" content="light"><style>
+      :root, html, body { color-scheme: light; }
+      html { forced-color-adjust: none; }
+    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Built with Astro">
+    <title data-source-file="src/layouts/BaseLayout.astro" data-source-line-start="16" data-source-line-end="16">Settlement &amp;amp; Vibe Check - Vibe Connect</title>
+  <link rel="stylesheet" href="./assets/html/96011/atomic-squad-chat.CdO9rhv2.css"><script src="./assets/static/uxbot/25_6/holder.js"></script></head>
+  <body data-source-file="src/layouts/BaseLayout.astro" data-source-line-start="18" data-source-line-end="20">
+    
+  <div data-source-file="src/pages/settlement-screen.astro" data-source-line-start="10" data-source-line-end="24" class="mobile-container min-h-screen bg-background flex flex-col">
+    <style>astro-island,astro-slot,astro-static-slot{display:contents}</style><script>(()=>{var e=async t=>{await(await t())()};(self.Astro||(self.Astro={})).load=e;window.dispatchEvent(new Event("astro:load"));})();</script><script>(()=>{var A=Object.defineProperty;var g=(i,o,a)=>o in i?A(i,o,{enumerable:!0,configurable:!0,writable:!0,value:a}):i[o]=a;var d=(i,o,a)=>g(i,typeof o!="symbol"?o+"":o,a);{let i={0:t=>m(t),1:t=>a(t),2:t=>new RegExp(t),3:t=>new Date(t),4:t=>new Map(a(t)),5:t=>new Set(a(t)),6:t=>BigInt(t),7:t=>new URL(t),8:t=>new Uint8Array(t),9:t=>new Uint16Array(t),10:t=>new Uint32Array(t),11:t=>1/0*t},o=t=>{let[l,e]=t;return l in i?i[l](e):void 0},a=t=>t.map(o),m=t=>typeof t!="object"||t===null?t:Object.fromEntries(Object.entries(t).map(([l,e])=>[l,o(e)]));class y extends HTMLElement{constructor(){super(...arguments);d(this,"Component");d(this,"hydrator");d(this,"hydrate",async()=>{var b;if(!this.hydrator||!this.isConnected)return;let e=(b=this.parentElement)==null?void 0:b.closest("astro-island[ssr]");if(e){e.addEventListener("astro:hydrate",this.hydrate,{once:!0});return}let c=this.querySelectorAll("astro-slot"),n={},h=this.querySelectorAll("template[data-astro-template]");for(let r of h){let s=r.closest(this.tagName);s!=null&amp;&amp;s.isSameNode(this)&amp;&amp;(n[r.getAttribute("data-astro-template")||"default"]=r.innerHTML,r.remove())}for(let r of c){let s=r.closest(this.tagName);s!=null&amp;&amp;s.isSameNode(this)&amp;&amp;(n[r.getAttribute("name")||"default"]=r.innerHTML)}let p;try{p=this.hasAttribute("props")?m(JSON.parse(this.getAttribute("props"))):{}}catch(r){let s=this.getAttribute("component-url")||"<unknown>",v=this.getAttribute("component-export");throw v&amp;&amp;(s+=` (export ${v})`),console.error(`[hydrate] Error parsing props for component ${s}`,this.getAttribute("props"),r),r}let u;await this.hydrator(this)(this.Component,p,n,{client:this.getAttribute("client")}),this.removeAttribute("ssr"),this.dispatchEvent(new CustomEvent("astro:hydrate"))});d(this,"unmount",()=>{this.isConnected||this.dispatchEvent(new CustomEvent("astro:unmount"))})}disconnectedCallback(){document.removeEventListener("astro:after-swap",this.unmount),document.addEventListener("astro:after-swap",this.unmount,{once:!0})}connectedCallback(){if(!this.hasAttribute("await-children")||document.readyState==="interactive"||document.readyState==="complete")this.childrenConnectedCallback();else{let e=()=>{document.removeEventListener("DOMContentLoaded",e),c.disconnect(),this.childrenConnectedCallback()},c=new MutationObserver(()=>{var n;((n=this.lastChild)==null?void 0:n.nodeType)===Node.COMMENT_NODE&amp;&amp;this.lastChild.nodeValue==="astro:end"&amp;&amp;(this.lastChild.remove(),e())});c.observe(this,{childList:!0}),document.addEventListener("DOMContentLoaded",e)}}async childrenConnectedCallback(){let e=this.getAttribute("before-hydration-url");e&amp;&amp;await import(e),this.start()}async start(){let e=JSON.parse(this.getAttribute("opts")),c=this.getAttribute("client");if(Astro[c]===void 0){window.addEventListener(`astro:${c}`,()=>this.start(),{once:!0});return}try{await Astro[c](async()=>{let n=this.getAttribute("renderer-url"),[h,{default:p}]=await Promise.all([import(this.getAttribute("component-url")),n?import(n):()=>()=>{}]),u=this.getAttribute("component-export")||"default";if(!u.includes("."))this.Component=h[u];else{this.Component=h;for(let f of u.split("."))this.Component=this.Component[f]}return this.hydrator=p,this.hydrate},e,this)}catch(n){console.error(`[astro-island] Error hydrating ${this.getAttribute("component-url")}`,n)}}attributeChangedCallback(){this.hydrate()}}d(y,"observedAttributes",["props"]),customElements.get("astro-island")||customElements.define("astro-island",y)}})();</script><astro-island uid="1iFrcE" prefix="s0" component-url="https://uxbot-prod-public.s3.cn-north-1.amazonaws.com.cn/html/96011/GlobalHeader.Cza-yaHO.js" component-export="default" renderer-url="https://uxbot-prod-public.s3.cn-north-1.amazonaws.com.cn/html/96011/client.B7LWIIMN.js" props="{&amp;quot;variant&amp;quot;:[0,&amp;quot;back&amp;quot;],&amp;quot;title&amp;quot;:[0,&amp;quot;Vibe Check&amp;quot;],&amp;quot;showBack&amp;quot;:[0,true],&amp;quot;backHref&amp;quot;:[0,&amp;quot;./atomic-squad-chat.html&amp;quot;]}" ssr="" client="load" opts="{&amp;quot;name&amp;quot;:&amp;quot;GlobalHeader&amp;quot;,&amp;quot;value&amp;quot;:true}" await-children=""><header class="sticky top-0 z-40 bg-card border-b border-border" data-source-file="src/components/common/GlobalHeader.vue" data-source-line-start="27" data-source-line-end="82"><div class="mobile-container" data-source-file="src/components/common/GlobalHeader.vue" data-source-line-start="28" data-source-line-end="81"><div class="flex items-center justify-between h-14 px-4" data-source-file="src/components/common/GlobalHeader.vue" data-source-line-start="29" data-source-line-end="80"><div class="flex items-center gap-2" data-source-file="src/components/common/GlobalHeader.vue" data-source-line-start="31" data-source-line-end="56"><a class="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;amp;_svg]:pointer-events-none [&amp;amp;_svg]:size-4 [&amp;amp;_svg]:shrink-0 hover:bg-accent hover:text-accent-foreground h-9 w-9" href="./atomic-squad-chat.html" data-source-file="src/components/ui/button/Button.vue" data-source-line-start="21" data-source-line-end="27"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-chevron-left-icon lucide-chevron-left"><path d="m15 18-6-6 6-6"></path></svg><!--]--></a><!----><h1 class="text-lg font-semibold" data-source-file="src/components/common/GlobalHeader.vue" data-source-line-start="53" data-source-line-end="55">Vibe Check</h1></div><div class="flex items-center gap-1" data-source-file="src/components/common/GlobalHeader.vue" data-source-line-start="59" data-source-line-end="79"><!----><!----><!--[--><!--]--></div></div></div></header><!--astro:end--></astro-island>
+    
+    <main data-source-file="src/pages/settlement-screen.astro" data-source-line-start="19" data-source-line-end="21" class="flex-1 page-content">
+      <astro-island uid="kzuaD" prefix="s1" component-url="https://uxbot-prod-public.s3.cn-north-1.amazonaws.com.cn/html/96011/SettlementContainer.C8uvvKc_.js" component-export="default" renderer-url="https://uxbot-prod-public.s3.cn-north-1.amazonaws.com.cn/html/96011/client.B7LWIIMN.js" props="{}" ssr="" client="load" opts="{&amp;quot;name&amp;quot;:&amp;quot;SettlementContainer&amp;quot;,&amp;quot;value&amp;quot;:true}" await-children=""><div class="flex flex-col items-center justify-center min-h-[calc(100vh-8rem)] px-4 py-8" data-source-file="src/components/settlement-screen/SettlementContainer.vue" data-source-line-start="60" data-source-line-end="100"><div class="w-full max-w-sm space-y-2 mb-8" data-source-file="src/components/settlement-screen/SettlementProgress.vue" data-source-line-start="19" data-source-line-end="29"><div class="flex items-center justify-between" data-source-file="src/components/settlement-screen/SettlementProgress.vue" data-source-line-start="20" data-source-line-end="27"><span class="text-sm font-medium text-muted-foreground" data-source-file="src/components/settlement-screen/SettlementProgress.vue" data-source-line-start="21" data-source-line-end="23"> Rating Squad Members </span><span class="text-sm font-semibold text-primary" data-source-file="src/components/settlement-screen/SettlementProgress.vue" data-source-line-start="24" data-source-line-end="26">1 / 4</span></div><div aria-valuemax="100" aria-valuemin="0" aria-valuenow="0" aria-label="0%" role="progressbar" data-state="loading" data-value="0" data-max="100" class="relative w-full overflow-hidden rounded-full bg-secondary h-2" value="25" data-source-file="src/components/ui/progress/Progress.vue" data-source-line-start="23" data-source-line-end="36"><!--[--><div data-state="loading" data-value="0" data-max="100" class="h-full w-full flex-1 bg-primary transition-all" style="transform:translateX(-100%);" data-source-file="src/components/ui/progress/Progress.vue" data-source-line-start="32" data-source-line-end="35"><!--[--><!--]--></div><!--]--></div></div><div class="opacity-100 scale-100 visible w-full max-w-sm transition-all duration-300" data-source-file="src/components/settlement-screen/SettlementContainer.vue" data-source-line-start="69" data-source-line-end="78"><div class="bg-card rounded-2xl shadow-card overflow-hidden" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="24" data-source-line-end="68"><div class="relative bg-gradient-to-b from-primary/10 to-transparent p-8 flex justify-center" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="26" data-source-line-end="33"><span class="inline-flex items-center justify-center font-normal text-foreground select-none shrink-0 bg-secondary overflow-hidden text-xs rounded-full h-32 w-32 border-4 border-primary/20" data-source-file="src/components/ui/avatar/Avatar.vue" data-source-line-start="19" data-source-line-end="21"><!--[--><!--[--><img role="img" src="https://spark-builder.s3.cn-north-1.amazonaws.com.cn/image/2026/2/6/b030f0e1-26ea-4a43-9e27-a992d99345d0.png" class="h-full w-full object-cover" alt="Dave" data-source-file="src/components/ui/avatar/AvatarImage.vue" data-source-line-start="9" data-source-line-end="11" style="display:none;"><span class="text-2xl font-bold" data-source-file="src/components/ui/avatar/AvatarFallback.vue" data-source-line-start="9" data-source-line-end="11"><!--[--><!--[-->D<!--]--><!--]--></span><!--]--><!--]--></span></div><div class="p-6 space-y-4" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="36" data-source-line-end="67"><div class="text-center space-y-2" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="38" data-source-line-end="44"><h3 class="text-2xl font-bold" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="39" data-source-line-end="39">Dave</h3><div class="flex items-center justify-center gap-1 text-sm text-muted-foreground" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="40" data-source-line-end="43"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide text-primary lucide-shield-icon lucide-shield text-primary" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg><span data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="42" data-source-line-end="42">Trust Score: <span class="font-semibold text-foreground" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="42" data-source-line-end="42">92</span></span></div></div><!----><div class="flex flex-wrap gap-1.5 justify-center py-1" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="52" data-source-line-end="61"><!--[--><div class="inline-flex gap-1 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-secondary/80 text-[10px] px-2 py-0 h-5 font-medium bg-secondary/80 text-muted-foreground border-none" data-source-file="src/components/ui/badge/Badge.vue" data-source-line-start="14" data-source-line-end="16"><!--[-->#Clubbing<!--]--></div><div class="inline-flex gap-1 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-secondary/80 text-[10px] px-2 py-0 h-5 font-medium bg-secondary/80 text-muted-foreground border-none" data-source-file="src/components/ui/badge/Badge.vue" data-source-line-start="14" data-source-line-end="16"><!--[-->#Vinyl<!--]--></div><div class="inline-flex gap-1 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-secondary/80 text-[10px] px-2 py-0 h-5 font-medium bg-secondary/80 text-muted-foreground border-none" data-source-file="src/components/ui/badge/Badge.vue" data-source-line-start="14" data-source-line-end="16"><!--[-->#Afterhours<!--]--></div><div class="inline-flex gap-1 items-center rounded-full border transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent hover:bg-secondary/80 text-[10px] px-2 py-0 h-5 font-medium bg-secondary/80 text-muted-foreground border-none" data-source-file="src/components/ui/badge/Badge.vue" data-source-line-start="14" data-source-line-end="16"><!--[-->#Mixology<!--]--></div><!--]--></div><div class="pt-4 text-center text-sm text-muted-foreground border-t border-border" data-source-file="src/components/settlement-screen/SettlementCard.vue" data-source-line-start="64" data-source-line-end="66"> Did you vibe with this person at the event? </div></div></div></div><!----><div class="flex gap-4 w-full mt-8 w-full max-w-sm" data-source-file="src/components/settlement-screen/SettlementActions.vue" data-source-line-start="21" data-source-line-end="44"><button class="inline-flex items-center justify-center whitespace-nowrap ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;amp;_svg]:pointer-events-none [&amp;amp;_svg]:size-4 [&amp;amp;_svg]:shrink-0 border border-input bg-transparent hover:bg-accent hover:text-accent-foreground rounded-md px-8 flex-1 h-14 gap-2 text-base font-semibold" data-source-file="src/components/ui/button/Button.vue" data-source-line-start="21" data-source-line-end="27"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-x-icon lucide-x"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg><span data-source-file="src/components/settlement-screen/SettlementActions.vue" data-source-line-start="31" data-source-line-end="31">Pass</span><!--]--></button><button class="inline-flex items-center justify-center whitespace-nowrap ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&amp;amp;_svg]:pointer-events-none [&amp;amp;_svg]:size-4 [&amp;amp;_svg]:shrink-0 bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-8 flex-1 h-14 gap-2 text-base font-semibold" data-source-file="src/components/ui/button/Button.vue" data-source-line-start="21" data-source-line-end="27"><!--[--><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-heart-icon lucide-heart"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"></path></svg><span data-source-file="src/components/settlement-screen/SettlementActions.vue" data-source-line-start="42" data-source-line-end="42">Like</span><!--]--></button></div></div><!--astro:end--></astro-island>
+    </main>
+    
+    <astro-island uid="ZV709V" prefix="s2" component-url="https://uxbot-prod-public.s3.cn-north-1.amazonaws.com.cn/html/96011/GlobalBottomNav.BXYDUWLU.js" component-export="default" renderer-url="https://uxbot-prod-public.s3.cn-north-1.amazonaws.com.cn/html/96011/client.B7LWIIMN.js" props="{&amp;quot;activeTab&amp;quot;:[0,&amp;quot;chats&amp;quot;]}" ssr="" client="load" opts="{&amp;quot;name&amp;quot;:&amp;quot;GlobalBottomNav&amp;quot;,&amp;quot;value&amp;quot;:true}" await-children=""><nav class="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-50 mobile-container" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="31" data-source-line-end="52"><div class="flex items-center justify-around h-16 px-2" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="32" data-source-line-end="51"><!--[--><a href="./home-dashboard.html" class="text-muted-foreground hover:text-foreground flex flex-col items-center justify-center gap-1 flex-1 py-2 transition-colors" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="33" data-source-line-end="50"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-house-icon lucide-house"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span class="text-xs font-medium" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="49" data-source-line-end="49">Home</span></a><a href="./discovery-list.html" class="text-muted-foreground hover:text-foreground flex flex-col items-center justify-center gap-1 flex-1 py-2 transition-colors" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="33" data-source-line-end="50"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-compass-icon lucide-compass"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path><circle cx="12" cy="12" r="10"></circle></svg><span class="text-xs font-medium" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="49" data-source-line-end="49">Explore</span></a><a href="./inbox.html" class="text-primary flex flex-col items-center justify-center gap-1 flex-1 py-2 transition-colors" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="33" data-source-line-end="50"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-message-circle-icon lucide-message-circle"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"></path></svg><span class="text-xs font-medium" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="49" data-source-line-end="49">Chats</span></a><a href="./user-profile.html" class="text-muted-foreground hover:text-foreground flex flex-col items-center justify-center gap-1 flex-1 py-2 transition-colors" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="33" data-source-line-end="50"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-source-file="src/components/common/SafeIcon.vue" data-source-line-start="43" data-source-line-end="49" class="lucide lucide-user-icon lucide-user"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span class="text-xs font-medium" data-source-file="src/components/common/GlobalBottomNav.vue" data-source-line-start="49" data-source-line-end="49">Profile</span></a><!--]--></div></nav><!--astro:end--></astro-island>
+  </div>
+
+  <script>
+    const originalBack = window.history.back
+    const originalForward = window.history.forward
+    const originalGo = window.history.go
+    function isValidNavigation(){
+      if(!window.parent.history.state.back || !window.parent.history.state.back.startsWith(&#39;/designPage&#39;)){
+        return false
+      }
+      return true
+    }
+    window.history.back = function(...args) {
+      if(!isValidNavigation()){
+        return
+      }
+      return originalBack.apply(this, args);
+    };
+
+    window.history.forward = function(...args) {
+      if(!isValidNavigation()){
+        return
+      }
+      return originalForward.apply(this, args);
+    };
+
+    window.history.go = function(...args) {
+      if(!isValidNavigation()){
+        return
+      }
+      return originalGo.apply(this, args);
+    };
+  </script></body></html>'></iframe>
+                    </div>
+                  </div>
+
+                </body>
+                </html>
+            
